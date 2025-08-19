@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Wezzy Store</title>
+  <meta name="description" content="A unique, animated, responsive online store with product modal, gallery, and LocalStorage cart using pure HTML, CSS, and JavaScript." />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg: #0b1020;
+      --bg-soft: #0f162d;
+      --panel: #121b39;
+      --text: #e6ecff;
+      --muted: #b8c0ff;
+      --primary: #7c5cff; /* violet */
+      --primary-2: #00d4ff; /* cyan */
+      --accent: #21f3a5;   /* mint */
+      --danger: #ff5d5d;
+      --warning: #ffcf5d;
+      --ok: #7dff83;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius-xl: 20px;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 8px;
+      --ring: 0 0 0 2px rgba(124,92,255,.5), 0 0 35px rgba(124,92,255,.35);
+    }
+
+    /* Light theme (auto toggled) */
+    .light {
+      --bg: #f7f8ff;
+      --bg-soft: #ffffff;
+      --panel: #ffffff;
+      --text: #0e1a3a;
+      --muted: #4a5b9a;
+      --primary: #6a4cff;
+      --primary-2: #0ab6ff;
+      --accent: #00d79a;
+      --danger: #e64040;
+      --warning: #f1b94c;
+      --ok: #18a558;
+      --shadow: 0 10px 30px rgba(22, 32, 80, .12);
+      --ring: 0 0 0 2px rgba(106,76,255,.25), 0 0 25px rgba(10,182,255,.2);
+    }
+
+    * { box-sizing: border-box }
+    html, body { height: 100% }
+    body {
+      margin: 0;
+      font-family: "Poppins", "Tajawal", system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      color: var(--text);
+      background: radial-gradient(1200px 700px at 10% -10%, rgba(124,92,255,.25), transparent 60%),
+                  radial-gradient(800px 600px at 90% 10%, rgba(10,182,255,.18), transparent 60%),
+                  linear-gradient(180deg, var(--bg) 0%, var(--bg-soft) 100%);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    a { color: inherit; text-decoration: none }
+    img { display: block; max-width: 100%; height: auto }
+    button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer }
+
+    /* Utility */
+    .container { width: min(1200px, 92%); margin: 0 auto }
+    .hidden { display: none !important }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0 }
+    .chip { display: inline-flex; align-items:center; gap:.4rem; padding:.35rem .6rem; border-radius: 999px; background: linear-gradient(90deg, rgba(124,92,255,.2), rgba(0,212,255,.2)); border: 1px solid rgba(255,255,255,.1); font-size:.8rem }
+
+    /* Fancy scrollbar */
+    ::-webkit-scrollbar { width: 10px; height: 10px }
+    ::-webkit-scrollbar-thumb { background: linear-gradient(180deg, var(--primary), var(--primary-2)); border-radius: 999px }
+    ::-webkit-scrollbar-track { background: rgba(255,255,255,.05) }
+
+    /* Header */
+    header {
+      position: sticky; top: 0; z-index: 50;
+      backdrop-filter: saturate(1.2) blur(10px);
+      background: color-mix(in oklab, var(--bg-soft) 75%, transparent);
+      border-bottom: 1px solid rgba(255,255,255,.08);
+    }
+    .nav {
+      display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+      padding: .8rem 0;
+    }
+    .brand { display:flex; align-items:center; gap:.7rem; font-weight:800; letter-spacing:.3px }
+    .logo {
+      width: 42px; height: 42px; border-radius: 12px; flex: none; box-shadow: var(--ring);
+      background: conic-gradient(from 180deg, var(--primary), var(--primary-2), var(--accent), var(--primary));
+    }
+    .brand span { font-size: 1.25rem; background: linear-gradient(90deg, var(--primary), var(--primary-2)); -webkit-background-clip: text; background-clip: text; color: transparent }
+
+    .nav-actions { display:flex; align-items:center; gap:.6rem }
+    .search { position: relative; flex: 1; max-width: 520px; }
+    .search input {
+      width: 100%; padding: .9rem 2.6rem .9rem 2.8rem; border-radius: 999px; border: 1px solid rgba(255,255,255,.12);
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03)); color: var(--text);
+      outline: none; box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+    }
+    .search svg { position: absolute; left: .9rem; top: 50%; transform: translateY(-50%); opacity:.8 }
+    .btn, .btn-ghost {
+      display:inline-flex; align-items:center; gap:.6rem; padding:.75rem 1rem; border-radius: 999px; font-weight:600;
+    }
+    .btn { background: linear-gradient(90deg, var(--primary), var(--primary-2)); border: 0; color: white; box-shadow: var(--ring) }
+    .btn:hover { filter: brightness(1.05) }
+    .btn-ghost { border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.04) }
+
+    /* Mobile nav */
+    .hamb { display:none }
+    nav ul { display:flex; gap: 1rem; align-items:center; list-style:none; padding:0; margin:0 }
+    nav a { padding:.6rem .9rem; border-radius: 999px }
+    nav a:hover { background: rgba(255,255,255,.06) }
+
+    @media (max-width: 900px) {
+      .hamb { display: inline-flex }
+      nav ul { position: fixed; inset: 64px 0 auto 0; display: grid; gap: .6rem; padding: 1rem; background: var(--bg-soft); border-bottom: 1px solid rgba(255,255,255,.1); transform: translateY(-120%); transition: .4s ease; z-index: 40 }
+      nav ul.open { transform: translateY(0) }
+      .search { display: none }
+    }
+
+    /* Hero */
+    .hero { position: relative; }
+    .hero .container { display:grid; grid-template-columns: 1.2fr 1fr; align-items:center; gap: 3rem; padding: 2.2rem 0 1.5rem }
+    .hero h1 { font-size: clamp(2rem, 3.8vw, 3.3rem); line-height: 1.08; margin: .4rem 0 1rem; letter-spacing:.2px }
+    .hero p { color: var(--muted) }
+    .hero .cta { display:flex; gap:.8rem; flex-wrap:wrap; margin-top:1.3rem }
+    .glow-card {
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: var(--radius-xl);
+      padding: 1.2rem; box-shadow: var(--shadow);
+    }
+
+    .hero-art {
+      position: relative; height: 420px; border-radius: var(--radius-xl); overflow: clip; box-shadow: var(--ring);
+      background: radial-gradient(650px 420px at 20% 20%, rgba(124,92,255,.35), transparent 60%), url('https://images.unsplash.com/photo-1512496015851-a90fb38ba796?q=80&w=1800&auto=format&fit=crop') center/cover no-repeat;
+    }
+    .floating-badge { position: absolute; right: 16px; top: 16px }
+
+    /* Sections */
+    section { padding: 2.2rem 0 }
+    .sec-head { display:flex; align-items:end; justify-content:space-between; gap:1rem; margin-bottom:1rem }
+    .sec-head h2 { margin:0; font-size: clamp(1.3rem, 2.6vw, 2rem) }
+
+    /* Grid */
+    .grid { display:grid; gap: 1rem }
+    .grid.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)) }
+    .grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+    .grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+    @media (max-width: 1100px){ .grid.cols-4{ grid-template-columns: repeat(3, 1fr) } }
+    @media (max-width: 900px){ .hero .container{ grid-template-columns: 1fr } .grid.cols-3, .grid.cols-4{ grid-template-columns: repeat(2, 1fr) } }
+    @media (max-width: 560px){ .grid, .grid.cols-2, .grid.cols-3, .grid.cols-4 { grid-template-columns: 1fr } }
+
+    /* Product Card */
+    .card { position:relative; border: 1px solid rgba(255,255,255,.1); border-radius: var(--radius-lg); overflow: clip; background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02)); box-shadow: var(--shadow); transition: transform .25s ease, box-shadow .25s ease }
+    .card:hover { transform: translateY(-6px); box-shadow: 0 20px 50px rgba(0,0,0,.35) }
+    .card-media { aspect-ratio: 16/12; overflow:hidden }
+    .card-media img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s ease }
+    .card:hover .card-media img { transform: scale(1.06) }
+    .card-body { padding: .9rem }
+    .price { font-weight: 700 }
+    .rating { color: #ffd66b }
+    .card-actions { display:flex; gap:.6rem; margin-top:.7rem }
+
+    /* Filters bar */
+    .filters { display:flex; gap:.6rem; flex-wrap:wrap }
+    .filters .field { display:flex; gap:.5rem; align-items:center; padding:.6rem .8rem; border:1px solid rgba(255,255,255,.12); border-radius: 12px; background: rgba(255,255,255,.04) }
+    .filters select, .filters input { background:none; border:0; color: var(--text); outline:none }
+
+    /* Drawer (Cart) */
+    .drawer { position: fixed; inset: 0 0 0 auto; width: 380px; max-width: 92vw; background: var(--panel); transform: translateX(110%); transition: transform .35s ease; z-index: 60; box-shadow: -10px 0 30px rgba(0,0,0,.35) }
+    .drawer.open { transform: translateX(0) }
+    .drawer-head { position: sticky; top:0; display:flex; justify-content:space-between; align-items:center; padding:1rem; border-bottom:1px solid rgba(255,255,255,.12); background: var(--panel); z-index:1 }
+    .drawer-body { padding: 1rem; display:grid; gap:.8rem; max-height: calc(100dvh - 180px); overflow:auto }
+    .drawer-foot { position: sticky; bottom:0; padding:1rem; border-top:1px solid rgba(255,255,255,.12); background: var(--panel) }
+    .cart-item { display:grid; grid-template-columns: 64px 1fr auto; gap:.7rem; align-items:center; border:1px solid rgba(255,255,255,.08); border-radius:12px; padding:.5rem; background: rgba(255,255,255,.03) }
+    .qty { display:inline-flex; align-items:center; gap:.4rem; border:1px solid rgba(255,255,255,.15); border-radius: 999px; padding:.2rem .5rem }
+    .qty button { width: 24px; height:24px; border-radius: 999px; background: rgba(255,255,255,.06) }
+
+    /* Modal (Product View) */
+    .modal { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,.5); opacity:0; pointer-events:none; transition: .25s ease; z-index: 70 }
+    .modal.open { opacity:1; pointer-events: all }
+    .modal-card { width: min(980px, 92vw); background: var(--panel); border:1px solid rgba(255,255,255,.1); border-radius: var(--radius-xl); overflow: clip; box-shadow: var(--shadow) }
+    .modal-body { display:grid; grid-template-columns: 1.2fr 1fr; gap: 1rem; padding: 1rem }
+    .gallery { display:grid; gap:.6rem; grid-template-rows: auto 1fr }
+    .thumbs { display:grid; grid-template-columns: repeat(5, 1fr); gap:.5rem }
+    .thumbs img { aspect-ratio: 1; border-radius: 8px; border: 1px solid rgba(255,255,255,.1); cursor:pointer; opacity:.9 }
+    .thumbs img.active { outline: 2px solid var(--primary) }
+    .modal-desc { color: var(--muted); line-height:1.6 }
+    @media (max-width: 900px){ .modal-body{ grid-template-columns: 1fr; } }
+
+    /* Footer */
+    footer { margin-top: 2rem; border-top: 1px solid rgba(255,255,255,.12); background: linear-gradient(180deg, rgba(255,255,255,.03), transparent) }
+    footer .grid { grid-template-columns: 2fr 1fr 1fr }
+    footer small { color: var(--muted) }
+    @media (max-width: 700px){ footer .grid { grid-template-columns: 1fr 1fr } }
+
+    /* Micro-interactions */
+    .hover-rise { transition: transform .2s ease, filter .2s ease }
+    .hover-rise:hover { transform: translateY(-3px); filter: brightness(1.05) }
+    .pulse { animation: pulse 2.2s infinite }
+    @keyframes pulse { 0%, 100%{ box-shadow: var(--ring) } 50%{ box-shadow: 0 0 0 2px rgba(0,212,255,.35), 0 0 40px rgba(0,212,255,.2) } }
+
+    /* Reveal on scroll */
+    .reveal { opacity:0; transform: translateY(14px); filter: blur(6px); transition: .6s ease }
+    .reveal.in { opacity:1; transform: translateY(0); filter: blur(0) }
+
+    /* Toast */
+    .toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%) translateY(80px); background: var(--panel); border:1px solid rgba(255,255,255,.12); padding:.7rem 1rem; border-radius: 999px; box-shadow: var(--shadow); opacity:0; transition:.35s ease; z-index: 90 }
+    .toast.show { transform: translateX(-50%) translateY(0); opacity:1 }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header>
+    <div class="container nav">
+      <a href="#" class="brand" aria-label="Wezzy Home">
+        <span>Wezzy store</span>
+      </a>
+
+      <nav aria-label="Main">
+        <button class="hamb btn-ghost" id="hamb" aria-label="Toggle menu">☰</button>
+        <ul id="menu">
+          <li><a href="#shop">تسوق</a></li>
+          <li><a href="#featured">مميزات</a></li>
+          <li><a href="#about">حول</a></li>
+          <li><a href="#contact">للتواصل</a></li>
+        </ul>
+      </nav>
+
+      <div class="nav-actions">
+        <div class="search">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="2"/></svg>
+          <input id="search" type="search" placeholder="Search products..." aria-label="Search products" />
+        </div>
+        <button class="btn-ghost" id="themeToggle" aria-label="Toggle theme">🌗</button>
+        <button class="btn" id="openCart" aria-label="Open cart">🛒 <span id="cartCount" class="chip" aria-label="Items in cart">0</span></button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="container">
+      <div class="glow-card reveal">
+        <span class="chip">أفضل متجر لتوفير غراض الكيمنَك</span>
+        <h1>احجز المنتج قبل النفاذ وتمتع بأقوى العروض من  <span style="background:linear-gradient(90deg,var(--primary),var(--primary-2));-webkit-background-clip:text;background-clip:text;color:transparent">Wezzy</span>
+        </h1>
+        <p>متوفر اقوى الماوسات الكَيمنك , والكيبوردات </p>
+        <div class="cta">
+          <a class="btn hover-rise" href="#shop">أنقر للمشاهدة </a>
+
+        </div>
+      </div>
+      <div class="imges/1.jpg">
+        <div class="floating-badge chip pulse">⚡ التعامل بالدينار العراقي حصراً</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Filters + Products -->
+  <section id="shop" class="container">
+    <div class="sec-head">
+      <h2>جميع المنتجات</h2>
+      <div class="filters">
+        <div class="field">
+          <label for="category" class="sr-only">category</label>
+          <select id="category">
+            <option value="all">جميع الاقسام</option>
+            <option value="MOUSE">الماوس</option>
+            <option value="Keybord">الكيبورد</option>
+            <option value="Headphones">السماعات</option>
+            <option value="MouseBad">ماوس باد</option>
+            <option value="Accessories">ألاكسسوارات</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="sort" class="sr-only">التسعير</label>
+          <select id="sort">
+            <option value="pop">الامكانية</option>
+            <option value="low">Price: Low → High</option>
+            <option value="high">Price: High → Low</option>
+            <option value="new">متوسطة</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="sr-only" for="price">اعلى سعر </label>
+          <input id="price" type="range" min="50" max="2500" value="2500" />
+          <small id="priceLabel" aria-live="polite">Max: $2500</small>
+        </div>
+      </div>
+    </div>
+
+    <div id="grid" class="grid cols-4"></div>
+  </section>
+
+  <!-- Featured Banner -->
+  <section id="featured">
+    <div class="container">
+      <div class="glow-card reveal" style="display:grid; grid-template-columns: 1.4fr 1fr; gap: 1rem; align-items:center">
+        <div>
+          <h2>Wezzy Store </h2>
+          <p class="modal-desc">جميع البراندات أصلية ووكالة</p>
+          <a class="btn hover-rise" href="#shop">تسوق المنتجات ألان</a>
+        </div>
+        <img alt="Spotlight" src="imges/1.jpg" style="border-radius:16px; border:1px solid rgba(255,255,255,.1)"/>
+      </div>
+    </div>
+  </section>
+
+  <!-- About -->
+  <section id="about" class="container">
+    <div class="sec-head"><h2>About Wezzy</h2></div>
+    <div class="glow-card reveal">
+      <p>WITH WEZZY MAKE A GLORY</p>
+    </div>
+  </section>
+
+  <!-- Contact / CTA -->
+  <section id="contact" class="container">
+    <div class="glow-card reveal">
+      <h2>Need help?</h2>
+      <p class="modal-desc">هل تحتاج الى مساعدة ؟ </p>
+      <div class="cta">
+        <a class="btn" href="#shop">رؤية المنتجات</a>
+        <a class="btn-ghost" href="mailto:wezzystilllearning@gmail.com">تواصل مع الدعم </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <div class="container grid cols-3" style="padding:1.4rem 0">
+      <div>
+        <div class="brand"><span class="logo"></span><span>Wezzy</span></div>
+        <small><span id="year"></span>  جميع الحقوق محفوظة لدى المبرمج سجاد محمد@SJ4G . </small>
+      </div>
+      <div>
+        <strong>تسوق</strong>
+        <ul style="list-style:none; padding:0; margin:.6rem 0 0; display:grid; gap:.4rem">
+          <li><a href="#shop">جميع المنتجات</a></li>
+          <li><a href="#featured">مميزات</a></li>
+          <li><a href="#contact">الدعم</a></li>
+        </ul>
+      </div>
+      <div>
+        <strong>المنزل</strong>
+        <ul style="list-style:none; padding:0; margin:.6rem 0 0; display:grid; gap:.4rem">
+          <li><a href="#">المتجر</a></li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Drawer (Cart) -->
+  <aside id="cart" class="drawer" aria-label="Shopping cart" aria-hidden="true">
+    <div class="drawer-head">
+      <strong>🛒 Your Cart</strong>
+      <button id="closeCart" class="btn-ghost" aria-label="Close cart">✕</button>
+    </div>
+    <div class="drawer-body" id="cartItems"></div>
+    <div class="drawer-foot">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:.6rem">
+        <strong>المجموع</strong>
+        <strong id="cartTotal">$0.00</strong>
+      </div>
+      <button class="btn" style="width:100%" id="checkout">فحص المنتج </button>
+    </div>
+  </aside>
+
+  <!-- Modal (Product View) -->
+  <div id="modal" class="modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:.6rem 1rem; border-bottom:1px solid rgba(255,255,255,.12)">
+        <strong id="modalTitle">السعر</strong>
+        <button id="closeModal" class="btn-ghost" aria-label="Close product">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="gallery">
+          <img id="modalMain" alt="Selected product image" style="width:100%; aspect-ratio: 16/12; object-fit:cover; border-radius:12px; border:1px solid rgba(255,255,255,.1)"/>
+          <div class="thumbs" id="modalThumbs"></div>
+        </div>
+        <div>
+          <div class="chip" id="modalCategory">الاقسام</div>
+          <h3 id="modalName" style="margin:.6rem 0 .3rem"></h3>
+          <div class="rating" id="modalRating">★★★★★</div>
+          <div style="display:flex; align-items:center; gap:.6rem; margin:.6rem 0 1rem">
+            <strong class="price" id="modalPrice">$0.00</strong>
+            <small id="modalStock"></small>
+          </div>
+          <p class="modal-desc" id="modalDesc"></p>
+          <div class="card-actions" style="margin-top:1rem">
+            <button class="btn" id="modalAdd">أضف الى السلة </button>
+            <button class="btn-ghost" id="modalSave">حفظ لوقت لاحق</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>  <!-- ...existing code... -->
+  <section id="contact" class="container">
+    <div class="glow-card reveal">
+      <h2>Need help?</h2>
+      <p class="modal-desc">هل تحتاج الى مساعدة ؟ </p>
+      <div class="cta">
+        <a class="btn" href="#shop">رؤية المنتجات</a>
+        <a class="btn-ghost" href="mailto:wezzystilllearning@gmail.com">تواصل مع الدعم </a>
+        <!-- Add Telegram and WhatsApp buttons below -->
+        <a class="btn-ghost" href="https://t.me/vd3a1" target="_blank" rel="noopener">تواصل عبر تيليجرام</a>
+        <a class="btn-ghost" href="https://wa.me/+96407711662452" target="_blank" rel="noopener">تواصل عبر واتساب</a>
+      </div>
+    </div>
+  </section>
+  <!-- ...existing code... -->
+
+  <!-- Templates (HTML-powered storage via data-*) -->
+  <template id="product-card">
+    <article class="card reveal" data-id="" data-name="" data-price="" data-category="" data-rating="" data-stock="" data-images="" data-description="">
+      <div class="card-media"><img loading="imges/01.jpg" alt="imges/01.jpg" /></div>
+      <div class="card-body">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:.6rem">
+          <strong class="name"></strong>
+          <span class="chip price"></span>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:.4rem">
+          <span class="rating"></span>
+          <span class="chip category"></span>
+        </div>
+        <div class="card-actions">
+          <button class="btn-ghost view">مشاهدة</button>
+          <button class="btn add">أضف</button>
+        </div>
+      </div>
+    </article>
+  </template>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    // ====== Data (could be loaded from server; here we inline for demo) ======
+    /**
+     * Each product has: id, name, category, price, rating (0-5), stock, images[], description, date
+     * Images use Unsplash placeholders for demo.
+     */
+    const PRODUCTS = [
+      {
+        id: 'p1',
+        name: 'Zaopin Z2 4k',
+        category: 'MOUSE',
+        price: 65,
+        rating: 4.7,
+        stock: 12,
+        images: [
+          'imges/2.jpg',
+          'imges/3.jpg',
+          'imges/4.jpg',
+          'imges/5.jpg'
+          
+        ],
+        description: '',
+        date: '2025-08-20'
+      },
+      {
+        id: 'p1',
+        name: ' ATK Blazing sky',
+        category: 'MOUSE',
+        price: 110,
+        rating: 4.7,
+        stock: 12,
+        images: [
+          'imges/6.jpg',
+          'imges/7.jpg',
+          'imges/8.jpg' 
+        ],
+        description: '',
+        date: '2025-08-15'
+      },
+       {
+        id: 'p1',
+        name: ' Logitech pro x super light ',
+        category: 'MOUSE',
+        price: 115,
+        rating: 4.7,
+        stock: 12,
+        images: [
+          'img2/113.jpg',
+          'img2/114.jpg',
+          'img2/115.jpg' 
+        ],
+        description: '',
+        date: '2025-08-15'
+      },
+        {
+        id: 'p1',
+        name: ' VXE MAD R+',
+        category: 'MOUSE',
+        price: 80,
+        rating: 4.7,
+        stock: 12,
+        images: [
+          'imges/24.jpg',
+          'imges/25.jpg',
+          'imges/26.jpg',
+          'imges/27.jpg' 
+        ],
+        description: 'متوفر أيضاً VXE MAD R بسعر 70 ألف , و VXE MAD R 1k version بسعر 48 ألف',
+        date: '2025-08-15'
+      },
+      {
+        id: 'p1',
+        name: ' Delux m900pro red edition',
+        category: 'MOUSE',
+        price: 70,
+        rating: 4.7,
+        stock: 12,
+        images: [
+          'imges/30.jpg',
+          'imges/31.jpg',
+          'imges/32.jpg',
+          'imges/35.jpg' 
+        ],
+        description: 'متوفر ايضاً Delux m900 pro / black/ 60,000 ألف',
+        date: '2025-08-15'
+      },
+       {
+        id: 'p1',
+        name: ' LAMZU Maya X 47G',
+        category: 'MOUSE',
+        price: 130,
+        rating: 4.7,
+        stock: 12,
+        images: [
+          'imges/38.jpg',
+          'imges/39.jpg',
+          'imges/41.jpg' 
+        ],
+        description: '',
+        date: '2025-08-15'
+      },
+       {
+        id: 'p1',
+        name: ' LAMZU Maya X 47G edition',
+        category: 'MOUSE',
+        price: 137,
+        rating: 4.7,
+        stock: 12,
+        images: [
+          'imges/42.jpg',
+          'imges/43.jpg',
+          'imges/45.jpg'
+        ],
+        description: '',
+        date: '2025-08-15'
+      },
+       {
+        id: 'p1',
+        name: 'VXE PRO MAX',
+        category: 'MOUSE',
+        price: 60,
+        rating: 4.7,
+        stock: 12,
+        images: [
+          'imges/46.jpg',
+          'imges/47.jpg',
+          'imges/48.jpg'
+          
+        ],
+        description: 'VXE PRO / 50,000',
+        date: '2025-08-15'
+      },
+       {
+        id: 'p1',
+        name: 'ATK BLAZING X1 pro',
+        category: 'MOUSE',
+        price: 70,
+        rating: 4.7,
+        stock: 12,
+        images: [
+          'imges/49.jpg',
+          'imges/51.jpg',
+          'imges/52.jpg'
+        ],
+        description: '',
+        date: '2025-08-15'
+      },
+        {
+          id: 'p2',
+          name: 'Epomaker rt100',
+          category: 'Keybord',
+          price: 95,
+          rating: 4.7,
+          stock: 12,
+          images: [
+            'imges/53.jpg',
+            'imges/54.jpg',
+            'imges/56.jpg'
+          ],
+          description: '',
+          date: '2025-08-15'
+        },
+         {
+        id: 'p2',
+        name: 'Akko 5075 plus',
+        category: 'Keybord',
+        price: 80,
+        rating: 4.7,
+        stock: 12,
+        images: [
+          'img2/116.jpg',
+          'img2/117.jpg',
+          'img2/118.jpg'
+        ],
+        description: '',
+        date: '2025-08-15'
+      },
+       {
+        id: 'p2',
+        name: 'Epomaker TH80 pro',
+        category: 'Keybord',
+        price: 80,
+        rating: 4.7,
+        stock: 12,
+        images: [
+          'imges/57.jpg',
+          'imges/60.jpg',
+          'imges/61.jpg'
+        ],
+        description: '',
+        date: '2025-08-15'
+      },
+       {
+        id: 'p2',
+        name: 'Aula f75 pro',
+        category: 'Keybord',
+        price: 65,
+        rating: 4.7,
+        stock: 12,
+        images: [
+          'imges/62.jpg',
+          'imges/63.jpg',
+          'imges/65.jpg'
+        ],
+        description: '',
+        date: '2025-08-15'
+      },
+      {
+        id: 'p2',
+        name: 'MelGeek MADE 68 PRO',
+        category: 'Keybord',
+        price: 175,
+        rating: 4.7,
+        stock: 12,
+        images: [
+          'imges/66.jpg',
+          'imges/67.jpg',
+          'imges/68.jpg'
+        ],
+        description: '',
+        date: '2025-08-15'
+      },
+       {
+        id: 'p2',
+        name: 'YUNZII  AL75 ',
+        category: 'Keybord',
+        price:100 ,
+        rating: 4.7,
+        stock: 12,
+        images: [
+          'imges/69.jpg',
+          'imges/70.jpg',
+          'imges/72.jpg'
+        ],
+        description: '',
+        date: '2025-08-15'
+      },
+       {
+        id: 'p2',
+        name: 'YUNZII  AL71',
+        category: 'Keybord',
+        price: 85,
+        rating: 4.7,
+        stock: 12,
+        images: [
+          'imges/75.jpg',
+          'imges/76.jpg',
+          'imges/77.jpg'
+        ],
+        description: '',
+        date: '2025-08-15'
+      },
+       {
+        id: 'p2',
+        name: 'B75 PRO',
+        category: 'Keybord',
+        price: 87,
+        rating: 4.7,
+        stock: 12,
+        images: [
+          'imges/73.jpg',
+          'imges/74.jpg'
+        ],
+        description: '',
+        date: '2025-08-15'
+      },
+       {
+        id: 'p2',
+        name: 'MAD 60 HE',
+        category: 'Keybord',
+        price:60 ,
+        rating: 4.7,
+        stock: 12,
+        images: [
+          'img2/78.jpg',
+          'img2/79.jpg'
+        ],
+        description: '',
+        date: '2025-08-15'
+      },
+      {
+        id: 'p3',
+        name: 'SOUNDCORE  life Q30',
+        category: 'Headphones',
+        price:60 ,
+        rating: 4.7,
+        stock: 12,
+        images: [
+          'img2/80.jpg'
+        ],
+        description: ' life Q30 upgraded  / 70.000 ألف',
+        date: '2025-08-15'
+      },
+       {
+        id: 'p3',
+        name: 'TANGZU ',
+        category: 'Headphones',
+        price:30 ,
+        rating: 4.7,
+        stock: 12,
+        images: [
+          'img2/109.jpg',
+          'img2/112.jpg'
+        ],
+        description: ' life Q30 upgraded  / 70.000 ألف',
+        date: '2025-08-15'
+      },
+       {
+        id: 'p4',
+        name: 'Thermal Compound  ZF-12',
+        category: 'Accessories',
+        price:13 ,
+        rating: 4.7,
+        stock: 12,
+        images: [
+          'img2/81.jpg',
+        ],
+        description: '',
+        date: '2025-08-15'
+      },
+       {
+        id: 'p2',
+        name: 'Nuphy HALO 75 v2',
+        category: 'Keybord',
+        price:160 ,
+        rating: 4.7,
+        stock: 12,
+        images: [
+          'img2/82.jpg',
+          'img2/85.jpg'
+          
+        ],
+        description: '',
+        date: '2025-08-15'
+      },
+       {
+        id: 'p2',
+        name: 'MCHOSE GX87 ultra ',
+        category: 'Keybord',
+        price:155 ,
+        rating: 4.7,
+        stock: 12,
+        images: [
+          'img2/86.jpg',
+          'img2/89.jpg'
+
+        ],
+        description: '',
+        date: '2025-08-15'
+      },
+       {
+        id: 'p2',
+        name: 'Madlions 60HE ',
+        category: 'Keybord',
+        price:60 ,
+        rating: 4.7,
+        stock: 12,
+        images: [
+          'img2/90.jpg',
+          'img2/93.jpg'
+        ],
+        description: '',
+        date: '2025-08-15'
+      },
+       {
+        id: 'p4',
+        name: 'Gamesir cyclone 2 ',
+        category: 'Accessories',
+        price:60 ,
+        rating: 4.7,
+        stock: 12,
+        images: [
+          'img2/94.jpg',
+          'img2/95.jpg',
+          'img2/99.jpg'
+          
+        ],
+        description: '',
+        date: '2025-08-15'
+      },
+       {
+        id: 'p5',
+        name: 'Pk control ',
+        category: 'MouseBad',
+        price:20 ,
+        rating: 4.7,
+        stock: 12,
+        images: [
+          'img2/100.jpg',
+          'img2/101.jpg'
+          
+        ],
+        description: '',
+        date: '2025-08-15'
+      },
+       {
+        id: 'p5',
+        name: 'Pk control ',
+        category: 'MouseBad',
+        price:18 ,
+        rating: 4.7,
+        stock: 12,
+        images: [
+          'img2/102.jpg',
+          'img2/103.jpg'
+          
+        ],
+        description: '',
+        date: '2025-08-15'
+      },
+       {
+        id: 'p4',
+        name: 'Keycaps',
+        category: 'Accessories',
+        price:15 ,
+        rating: 4.7,
+        stock: 12,
+        images: [
+          'img2/104.jpg',
+          'img2/105.jpg'
+          
+        ],
+        description: '',
+        date: '2025-08-15'
+      },
+       {
+        id: 'p4',
+        name: '3.5 screen',
+        category: 'Accessories',
+        price:25 ,
+        rating: 4.7,
+        stock: 12,
+        images: [
+          'img2/106.jpg',
+          'img2/107.jpg'
+          
+        ],
+        description: '',
+        date: '2025-08-15'
+      },
+      {
+        id: 'p4',
+        name: 'xvx keycaps',
+        category: 'Accessories',
+        price:17 ,
+        rating: 4.7,
+        stock: 12,
+        images: [
+          'img2/107.jpg'  
+        ],
+        description: '',
+        date: '2025-08-15'
+      },
+    ];
+
+    // ====== Local Storage Helpers ======
+    const STORAGE_KEYS = {
+      CART: 'Wezzy.cart.v1',
+      SAVED: 'Wezzy.saved.v1',
+      PREFS: 'Wezzy.prefs.v1'
+    };
+
+    const load = (key, fallback) => {
+      try { return JSON.parse(localStorage.getItem(key)) ?? fallback } catch { return fallback }
+    }
+    const save = (key, value) => localStorage.setItem(key, JSON.stringify(value));
+
+    // ====== State ======
+    const state = {
+      products: PRODUCTS.slice(),
+      cart: load(STORAGE_KEYS.CART, []), // [{id, qty}]
+      saved: load(STORAGE_KEYS.SAVED, []),
+      prefs: load(STORAGE_KEYS.PREFS, { theme: 'dark' })
+    };
+
+    // ====== UI Refs ======
+    const grid = document.getElementById('grid');
+    const search = document.getElementById('search');
+    const category = document.getElementById('category');
+    const sort = document.getElementById('sort');
+    const price = document.getElementById('price');
+    const priceLabel = document.getElementById('priceLabel');
+    const cartDrawer = document.getElementById('cart');
+    const cartItems = document.getElementById('cartItems');
+    const cartTotal = document.getElementById('cartTotal');
+    const cartCount = document.getElementById('cartCount');
+    const openCartBtn = document.getElementById('openCart');
+    const closeCartBtn = document.getElementById('closeCart');
+    const toast = document.getElementById('toast');
+
+    const menu = document.getElementById('menu');
+    const hamb = document.getElementById('hamb');
+
+    // Modal refs
+    const modal = document.getElementById('modal');
+    const closeModal = document.getElementById('closeModal');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalName = document.getElementById('modalName');
+    const modalCategory = document.getElementById('modalCategory');
+    const modalRating = document.getElementById('modalRating');
+    const modalPrice = document.getElementById('modalPrice');
+    const modalStock = document.getElementById('modalStock');
+    const modalDesc = document.getElementById('modalDesc');
+    const modalMain = document.getElementById('modalMain');
+    const modalThumbs = document.getElementById('modalThumbs');
+    const modalAdd = document.getElementById('modalAdd');
+    const modalSave = document.getElementById('modalSave');
+
+    // Theme
+    const themeToggle = document.getElementById('themeToggle');
+
+    // ====== Helpers ======
+    const fmt = (n) => `$${n.toFixed(2)}`;
+    const stars = (r) => '★★★★★☆☆☆☆☆'.slice(5 - Math.round(r), 10 - Math.round(r));
+
+    function toCard(product){
+      const tpl = document.getElementById('product-card');
+      const node = tpl.content.firstElementChild.cloneNode(true);
+      const img = node.querySelector('img');
+      const name = node.querySelector('.name');
+      const price = node.querySelector('.price');
+      const rating = node.querySelector('.rating');
+      const category = node.querySelector('.category');
+
+      node.dataset.id = product.id;
+      node.dataset.name = product.name;
+      node.dataset.price = product.price;
+      node.dataset.category = product.category;
+      node.dataset.rating = product.rating;
+      node.dataset.stock = product.stock;
+      node.dataset.images = JSON.stringify(product.images);
+      node.dataset.description = product.description;
+
+      img.src = product.images[0];
+      img.alt = product.name;
+      name.textContent = product.name;
+      price.textContent = fmt(product.price);
+      rating.textContent = stars(product.rating);
+      category.textContent = product.category;
+
+      node.querySelector('.view').addEventListener('click', () => openProduct(product));
+      node.querySelector('.add').addEventListener('click', () => addToCart(product.id));
+
+      return node;
+    }
+
+    function renderProducts(){
+      const q = search.value.trim().toLowerCase();
+      const cat = category.value;
+      const max = Number(price.value);
+      let list = state.products.filter(p => (
+        (cat === 'all' || p.category === cat) &&
+        (p.price <= max) &&
+        (p.name.toLowerCase().includes(q) || p.description.toLowerCase().includes(q))
+      ));
+
+      switch (sort.value){
+        case 'low': list.sort((a,b)=>a.price-b.price); break;
+        case 'high': list.sort((a,b)=>b.price-a.price); break;
+        case 'new': list.sort((a,b)=> new Date(b.date)-new Date(a.date)); break;
+        default: list.sort((a,b)=> b.rating - a.rating); // popular
+      }
+
+      grid.innerHTML = '';
+      list.forEach(p => grid.appendChild(toCard(p)));
+      observeReveals();
+    }
+
+    // ====== Cart ======
+    function addToCart(id){
+      const item = state.cart.find(i => i.id === id);
+      if (item) item.qty += 1; else state.cart.push({ id, qty: 1 });
+      save(STORAGE_KEYS.CART, state.cart);
+      renderCart();
+      toastMsg('Added to cart');
+    }
+
+    function removeFromCart(id){
+      state.cart = state.cart.filter(i => i.id !== id);
+      save(STORAGE_KEYS.CART, state.cart);
+      renderCart();
+    }
+
+    function setQty(id, qty){
+      const item = state.cart.find(i => i.id === id);
+      if (!item) return;
+      item.qty = Math.max(1, qty);
+      save(STORAGE_KEYS.CART, state.cart);
+      renderCart();
+    }
+
+    function renderCart(){
+      cartItems.innerHTML = '';
+      let total = 0; let count = 0;
+      state.cart.forEach(({id, qty}) => {
+        const p = state.products.find(x => x.id === id);
+        if (!p) return;
+        total += p.price * qty; count += qty;
+        const row = document.createElement('div');
+        row.className = 'cart-item';
+        row.innerHTML = `
+          <img src="${p.images[0]}" alt="${p.name}" style="width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid rgba(255,255,255,.1)"/>
+          <div>
+            <strong>${p.name}</strong>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:.5rem; margin-top:.3rem">
+              <span>${fmt(p.price)}</span>
+              <span class="qty">
+                <button aria-label="Decrease" onclick="setQty('${p.id}', ${qty-1})">−</button>
+                <span>${qty}</span>
+                <button aria-label="Increase" onclick="setQty('${p.id}', ${qty+1})">+</button>
+              </span>
+            </div>
+          </div>
+          <button class="btn-ghost" aria-label="Remove" onclick="removeFromCart('${p.id}')">✕</button>
+        `;
+        cartItems.appendChild(row);
+      });
+      cartTotal.textContent = fmt(total);
+      cartCount.textContent = count;
+    }
+
+    // ====== Modal (Product View) ======
+    let currentProduct = null;
+    function openProduct(p){
+      currentProduct = p;
+      modalTitle.textContent = p.name;
+      modalName.textContent = p.name;
+      modalCategory.textContent = p.category;
+      modalRating.textContent = stars(p.rating);
+      modalPrice.textContent = fmt(p.price);
+      modalStock.textContent = p.stock > 0 ? `In stock: ${p.stock}` : 'Out of stock';
+      modalDesc.textContent = p.description;
+
+      modalThumbs.innerHTML = '';
+      p.images.forEach((src, i) => {
+        const t = document.createElement('img');
+        t.src = src; t.alt = `${p.name} ${i+1}`;
+        t.addEventListener('click', () => setMain(i));
+        modalThumbs.appendChild(t);
+      });
+      function setMain(i){
+        modalMain.src = p.images[i];
+        [...modalThumbs.children].forEach((e, idx)=> e.classList.toggle('active', idx===i));
+      }
+      setMain(0);
+
+      modal.classList.add('open');
+      modal.setAttribute('aria-hidden','false');
+    }
+
+    function closeProduct(){
+      modal.classList.remove('open');
+      modal.setAttribute('aria-hidden','true');
+      currentProduct = null;
+    }
+
+    modalAdd.addEventListener('click', () => { if(currentProduct) addToCart(currentProduct.id) });
+    modalSave.addEventListener('click', () => {
+      if(!currentProduct) return;
+      if(!state.saved.includes(currentProduct.id)) state.saved.push(currentProduct.id);
+      save(STORAGE_KEYS.SAVED, state.saved);
+      toastMsg('Saved to wishlist');
+    });
+
+    document.getElementById('modal').addEventListener('click', (e)=>{ if(e.target.id==='modal') closeProduct() });
+    closeModal.addEventListener('click', closeProduct);
+
+    // ====== Filters & Search ======
+    [search, category, sort].forEach(el => el.addEventListener('input', renderProducts));
+    price.addEventListener('input', ()=>{ priceLabel.textContent = `Max: $${price.value}`; renderProducts(); });
+
+    // ====== Drawer (Cart) ======
+    openCartBtn.addEventListener('click', ()=>{ cartDrawer.classList.add('open'); cartDrawer.setAttribute('aria-hidden','false') });
+    closeCartBtn.addEventListener('click', ()=>{ cartDrawer.classList.remove('open'); cartDrawer.setAttribute('aria-hidden','true') });
+
+    // ====== Mobile nav ======
+    hamb.addEventListener('click', ()=> menu.classList.toggle('open'));
+
+    // ====== Theme ======
+    function applyTheme(){ document.documentElement.classList.toggle('light', state.prefs.theme === 'light') }
+    themeToggle.addEventListener('click', ()=>{
+      state.prefs.theme = state.prefs.theme === 'light' ? 'dark' : 'light';
+      save(STORAGE_KEYS.PREFS, state.prefs);
+      applyTheme();
+    })
+
+    // ====== Reveal on scroll ======
+    let observer;
+    function observeReveals(){
+      if(observer) observer.disconnect();
+      observer = new IntersectionObserver((entries)=>{
+        entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('in') })
+      }, { threshold: .14 });
+      document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+    }
+
+    // ====== Toast ======
+    let toastTimer;
+    function toastMsg(msg){
+      toast.textContent = msg; toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(()=> toast.classList.remove('show'), 1700);
+    }
+
+    // ====== Init ======
+    document.getElementById('year').textContent = new Date().getFullYear();
+    applyTheme();
+    renderProducts();
+    renderCart();
+    observeReveals();
+  </script>
+</body>
+</html>
